@@ -1,0 +1,351 @@
+{
+  "schema_version": 1,
+  "status": "ok",
+  "experiment": "mlp_gpu_comparison_benchmark",
+  "timestamp": "2026-11-26T05:35:21.220449+00:00",
+  "dataset": "fashion_mnist",
+  "checkpoint": {
+    "path": "/data/adjli/adjacency-list-project/checkpoints/fashion_mlp_seed44_cuda1.pt",
+    "sha256": "5c3f13f25fe868fe",
+    "dataset": "fashion_mnist",
+    "model_seed": 44,
+    "architecture": [
+      784,
+      300,
+      100,
+      10
+    ],
+    "best_epoch": 14,
+    "best_validation_accuracy": 0.8928,
+    "saved_test_accuracy": 0.8896,
+    "train_device": "cuda:1"
+  },
+  "tag": "m44_topk_per_neuron_s95",
+  "kind": "pruned",
+  "model_seed": 44,
+  "method": "topk_per_neuron",
+  "requested_sparsity": 0.95,
+  "pruning_seed": null,
+  "rank": null,
+  "factor_rule": null,
+  "k": null,
+  "rule_label": null,
+  "actual_sparsity": 0.9490984222389182,
+  "edges": 13550,
+  "pruning": {
+    "method": "topk_per_neuron",
+    "scope": "per output neuron",
+    "pruning_seed": null,
+    "requested_sparsity": 0.95,
+    "actual_sparsity": 0.9490984222389182,
+    "pruned_weights": 266200,
+    "removed_weights": 252650,
+    "retained_weights": 13550,
+    "layers": {
+      "fc1": {
+        "shape": [
+          300,
+          784
+        ],
+        "numel": 235200,
+        "retained": 12000,
+        "removed": 223200,
+        "actual_sparsity": 0.9489795918367347,
+        "mask_sha256": "170cbed51b2df5d6"
+      },
+      "fc2": {
+        "shape": [
+          100,
+          300
+        ],
+        "numel": 30000,
+        "retained": 1500,
+        "removed": 28500,
+        "actual_sparsity": 0.95,
+        "mask_sha256": "69e42df7e0e77b5c"
+      },
+      "fc3": {
+        "shape": [
+          10,
+          100
+        ],
+        "numel": 1000,
+        "retained": 50,
+        "removed": 950,
+        "actual_sparsity": 0.95,
+        "mask_sha256": "8e7ac00b03194e7d"
+      }
+    }
+  },
+  "low_rank": null,
+  "format": "adjacency_list",
+  "reference_format": "dense",
+  "batch_size": 256,
+  "repetition": 1,
+  "device": "cuda:1",
+  "device_type": "cuda",
+  "torch_version": "2.14.1+cu130",
+  "cuda_version": "13.0",
+  "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.39",
+  "device_name": "NVIDIA GeForce RTX 3090",
+  "latency_is_debug_only": false,
+  "note": "CUDA run.",
+  "dtype": "float32",
+  "tf32_requested": false,
+  "fp32_precision_applied": "ieee",
+  "storage": {
+    "format": "adjacency_list",
+    "weight_bytes": 165904,
+    "adapter_bytes": 0,
+    "stored_bytes": 165904,
+    "bias_bytes": 1640,
+    "layers": {
+      "fc1": {
+        "format": "adjacency_list",
+        "pruned": true,
+        "shape": [
+          300,
+          784
+        ],
+        "stored_values": 12000,
+        "weight_bytes": 146408,
+        "weight_bytes_breakdown": {
+          "values": 48000,
+          "neighbors": 96000,
+          "offsets": 2408
+        },
+        "value_dtype": "torch.float32",
+        "index_dtype": "torch.int64",
+        "mask_dtype": null,
+        "adapter_rank": null,
+        "adapter_bytes": 0,
+        "bias_bytes": 1200
+      },
+      "fc2": {
+        "format": "adjacency_list",
+        "pruned": true,
+        "shape": [
+          100,
+          300
+        ],
+        "stored_values": 1500,
+        "weight_bytes": 18808,
+        "weight_bytes_breakdown": {
+          "values": 6000,
+          "neighbors": 12000,
+          "offsets": 808
+        },
+        "value_dtype": "torch.float32",
+        "index_dtype": "torch.int64",
+        "mask_dtype": null,
+        "adapter_rank": null,
+        "adapter_bytes": 0,
+        "bias_bytes": 400
+      },
+      "fc3": {
+        "format": "adjacency_list",
+        "pruned": true,
+        "shape": [
+          10,
+          100
+        ],
+        "stored_values": 50,
+        "weight_bytes": 688,
+        "weight_bytes_breakdown": {
+          "values": 200,
+          "neighbors": 400,
+          "offsets": 88
+        },
+        "value_dtype": "torch.float32",
+        "index_dtype": "torch.int64",
+        "mask_dtype": null,
+        "adapter_rank": null,
+        "adapter_bytes": 0,
+        "bias_bytes": 40
+      }
+    }
+  },
+  "weight_storage_bytes": 165904,
+  "bias_bytes": 1640,
+  "resident_tensor_bytes": 970360,
+  "timing_ms": {
+    "prepare_ms": 6.939952028915286,
+    "format_build_ms": 1.8045329488813877,
+    "transfer_ms": 152.65337005257607
+  },
+  "warmup_runs": 20,
+  "measured_runs": 50,
+  "latency_ms": {
+    "mean": 0.407436010427773,
+    "median": 0.40420203004032373,
+    "std": 0.007621813643696222,
+    "min": 0.3985681105405092,
+    "max": 0.43673720210790634
+  },
+  "latency_samples_ms": [
+    0.40930695831775665,
+    0.43673720210790634,
+    0.40861708112061024,
+    0.4153870977461338,
+    0.4058969207108021,
+    0.41612680070102215,
+    0.4016868770122528,
+    0.4027169197797775,
+    0.4159368108958006,
+    0.40280818939208984,
+    0.4145069979131222,
+    0.40181796066462994,
+    0.40070689283311367,
+    0.4104969557374716,
+    0.4024480003863573,
+    0.41404692456126213,
+    0.4009869880974293,
+    0.40148687548935413,
+    0.41674706153571606,
+    0.3994579892605543,
+    0.4169370513409376,
+    0.40158815681934357,
+    0.4028468392789364,
+    0.41134702041745186,
+    0.40317815728485584,
+    0.41267694905400276,
+    0.4052170552313328,
+    0.40859682485461235,
+    0.4036270547658205,
+    0.3988679964095354,
+    0.41303690522909164,
+    0.3989669494330883,
+    0.4114569164812565,
+    0.402987003326416,
+    0.4010479897260666,
+    0.4142171237617731,
+    0.4016370512545109,
+    0.4224870353937149,
+    0.40215696208178997,
+    0.40197698399424553,
+    0.4130769520998001,
+    0.40042796172201633,
+    0.4146269056946039,
+    0.4013769794255495,
+    0.3985681105405092,
+    0.41236705146729946,
+    0.40049711242318153,
+    0.4132769536226988,
+    0.40477700531482697,
+    0.400027958676219
+  ],
+  "peak_reset": "after warm-up, before the measured passes",
+  "cuda_allocated_before_inference_bytes": 973312,
+  "cuda_peak_allocated_bytes": 26952192,
+  "cuda_peak_reserved_bytes": 29360128,
+  "energy": {
+    "available": true,
+    "method": "total_energy_counter",
+    "device": {
+      "nvml_index": 1,
+      "matched_by": "uuid",
+      "name": "NVIDIA GeForce RTX 3090",
+      "uuid": "GPU-467dc74b-806d-3eaf-ce57-a858730a1e36"
+    },
+    "batch_size": 256,
+    "batches": 7374,
+    "examples": 1887744,
+    "duration_s": 3.0016187040600926,
+    "energy_j": 443.888,
+    "average_power_w": 147.8828737972554,
+    "energy_per_batch_j": 0.060196365608896116,
+    "energy_per_example_j": 0.00023514205315975045,
+    "idle_power_w": 112.15708236135173,
+    "idle_power_reading_w": 113.545,
+    "active_power_reading_w": 147.704,
+    "net_average_power_w": 35.72579143590367,
+    "net_energy_per_batch_j": 0.01454233845828022,
+    "net_energy_per_example_j": 5.680600960265711e-05,
+    "seconds_per_batch_in_loop": 0.000407054340122063,
+    "idle": {
+      "duration_s": 1.501831150148064,
+      "energy_j": 168.441,
+      "power_reading_w": 113.545,
+      "instant_power_w": 113.62
+    },
+    "active": {
+      "duration_s": 3.0016187040600926,
+      "energy_j": 443.888,
+      "power_reading_w": 147.704,
+      "instant_power_w": 147.763,
+      "batches": 7374,
+      "preroll_s": 0.5
+    },
+    "state_before": {
+      "temperature_c": 58.0,
+      "sm_clock_mhz": 1710.0,
+      "memory_clock_mhz": 9501.0,
+      "power_limit_w": 350.0,
+      "power_w": 50.963,
+      "performance_state": 2.0,
+      "gpu_utilization_pct": 9,
+      "other_processes": [
+        3700
+      ]
+    },
+    "state_after": {
+      "temperature_c": 60.0,
+      "sm_clock_mhz": 1710.0,
+      "memory_clock_mhz": 9501.0,
+      "power_limit_w": 350.0,
+      "power_w": 147.704,
+      "performance_state": 2.0,
+      "gpu_utilization_pct": 27,
+      "other_processes": [
+        3700
+      ]
+    },
+    "other_processes": [
+      3700
+    ],
+    "other_processes_present": true
+  },
+  "energy_joules": 0.060196365608896116,
+  "format_check": {
+    "test_accuracy": 0.28515625,
+    "reference_test_accuracy": 0.28515625,
+    "accuracy_difference_pp": 0.0,
+    "prediction_agreement_test": 1.0,
+    "prediction_agreement_all": 1.0,
+    "mean_abs_logit_diff": 4.683170118369162e-08,
+    "max_abs_logit_diff": 4.76837158203125e-07,
+    "allclose": true,
+    "atol": 1e-05,
+    "rtol": 0.0001,
+    "epsilon_logit": 4.76837158203125e-07,
+    "abs_accuracy_difference_pp": 0.0,
+    "margin": {
+      "all": {
+        "nodes": 256,
+        "margin_condition_fraction": 1.0,
+        "disagreement_rate": 0.0,
+        "disagreements": 0,
+        "disagreements_satisfying_condition": 0,
+        "median_margin": 0.03996988385915756,
+        "max_node_epsilon": 4.76837158203125e-07
+      },
+      "test": {
+        "nodes": 256,
+        "margin_condition_fraction": 1.0,
+        "disagreement_rate": 0.0,
+        "disagreements": 0,
+        "disagreements_satisfying_condition": 0,
+        "median_margin": 0.03996988385915756,
+        "max_node_epsilon": 4.76837158203125e-07
+      }
+    },
+    "equivalent": true,
+    "bitwise_equal": false,
+    "same_predictions": true,
+    "max_abs_error_vs_float64": 5.157096341079637e-07,
+    "reference_max_abs_error_vs_float64": 4.1131835537555617e-07,
+    "max_abs_exact_logit": 4.605264598177486,
+    "reference": "dense on cuda:1, same batch"
+  },
+  "logits_sha256": "a144ba7eb4d0ddc4"
+}

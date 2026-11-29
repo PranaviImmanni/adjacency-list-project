@@ -121,6 +121,8 @@ def aggregate_evaluations(evals):
         effects = [r["effect_vs_original"] for r in records if r.get("effect_vs_original")]
         out[(key, None)] = {
             "loss_pp": _stats([e["test_accuracy_loss_pp"] for e in effects]) if effects else None,
+            "change_pp": _stats([-e["test_accuracy_loss_pp"] for e in effects]) if effects else None,
+            "agreement": _stats([1 - e["prediction_disagreement_test"] for e in effects]) if effects else None,
             "disagreement": _stats([e["prediction_disagreement_test"] for e in effects]) if effects else None,
             "edges": _stats([r.get("edges") for r in records]),
             "factor_sparsity": _stats([(r.get("low_rank") or {}).get("factor_sparsity") for r in records]),
@@ -244,7 +246,8 @@ def low_rank_figure(plt, path, eval_agg, curve, original, ranks, rules, subtitle
             if storage_format == "factor_adjacency":
                 for (p, r), x, y in zip(pts, xs, ys):
                     ax.annotate(f"r{r}", (x, y), xytext=(5, -11), textcoords="offset points", fontsize=7.5,
-                                color=INK_SECONDARY)
+                                color=INK_SECONDARY, zorder=6,
+                                bbox={"boxstyle": "square,pad=0.1", "facecolor": SURFACE, "edgecolor": "none"})
         ax.set_title(rule.replace("abs_std_k", "abs-std, k = ").replace("p", ".").replace("all", "all entries"),
                      loc="left", fontsize=10, color=INK, pad=8)
         ax.set_xlabel("stored weight bytes (log)", color=MUTED, fontsize=8, labelpad=5)
@@ -424,8 +427,8 @@ def summarize_comparison(results_dir, baseline_dir, out_dir, config):
             extra = eval_agg[(key, None)]
             share = (lambda v: f" ({100 * v / dense_bytes:.1f}%)") if dense_bytes else (lambda v: "")
             rows.append([row_label(key), _pct(lists["test"] if lists else dense["test"]),
-                         _range(extra["loss_pp"], lambda v: f"{-v:+.2f}"),
-                         _range(extra["disagreement"], lambda v: f"{100 * (1 - v):.2f}%"),
+                         _range(extra["change_pp"], lambda v: f"{v:+.2f}"),
+                         _range(extra["agreement"], lambda v: f"{100 * v:.2f}%"),
                          _range(extra["edges"], lambda v: f"{v:,.0f}"),
                          _range(extra["factor_sparsity"], lambda v: f"{100 * v:.1f}%"),
                          (f"{lists['stored_bytes']:,}" + share(lists["stored_bytes"])) if lists else "n/a",
@@ -595,7 +598,7 @@ def summarize_comparison(results_dir, baseline_dir, out_dir, config):
             line_panels(plt, path, panels, STYLES, "GPU energy per example by format, global magnitude pruning",
                         "NVML, whole card, gross; synchronized inference of the benchmark batch for at least "
                         f"{config['energy_seconds']:g} s, divided by the examples processed. Mean over model seeds.",
-                        lambda v: f"{v:.3g} uJ", log_y=True)
+                        lambda v: f"{v / 1000:.3g} mJ" if v >= 1000 else f"{v:.3g} µJ", log_y=True)
             written.append(path)
     if plt is not None and low_rows:
         curve = sorted((eval_agg[(k, "csr")]["stored_bytes"], eval_agg[(k, "csr")]["test"]["mean"])
