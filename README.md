@@ -26,18 +26,25 @@ specification of how memory is measured and how equivalence is checked.
   CSR normalized adjacency (see `docs/gcn_inference_plan.md`), plus edge
   pruning (`pruning.py`) and error analysis (`error_analysis.py`, see
   `docs/pruning_and_error_analysis.md`).
+- `src/mlp/` — Fashion-MNIST MLP weight pruning: signed-weight pruning
+  interface, dense / dense+mask / COO / CSR weight storage, harness entry
+  points (see `docs/mlp_weight_pruning_plan.md`).
 - `scripts/` — GCN entry points: train, compare formats, benchmark,
   synthetic sweeps (`run_synthetic_sweep.py`), pruning
-  (`run_pruning_experiments.py`).
-- `configs/` — experiment configs (`gcn_baseline.json`).
+  (`run_pruning_experiments.py`); MLP entry points (`run_mlp_experiments.py`).
+- `configs/` — experiment configs (`gcn_baseline.json`, `mlp_fashion_mnist.json`).
 - `tests/` — round-trip correctness tests and equivalence tests.
 - `docs/` — formalization write-up and `memory_eval_spec.md`.
 - `data/` — downloaded datasets (not committed — see `.gitignore`).
 - `reports/` — weekly updates, results, and graphs.
+- `notebooks/publication_reproduction.ipynb` — Colab entry point for downloading the datasets to Google Drive, creating a checksum manifest, and verifying publication results.
+- `notebooks/mlp_gpu_comparison_results.ipynb` — Colab notebook for the completed RTX 3090/NVML comparison on the `mlp-gpu-comparison` branch.
 - `checkpoints/`, `results/raw/` — trained models and per-run benchmark
   JSON (not committed).
 
 ## How to run things
+
+For the publication-facing workflow, open `notebooks/publication_reproduction.ipynb` in Google Colab. It stores downloaded datasets under `My Drive/adjacency-list-project/datasets/` and documents the recorded lab-GPU environment in `docs/reproducibility.md`.
 
 Setup (Python 3.10+; on the NVIDIA machine install the CUDA build of
 PyTorch first):
@@ -134,6 +141,53 @@ python scripts/run_pruning_experiments.py --dataset cora --stage verify --device
 python scripts/train_gcn.py --dataset pubmed --device cuda:1 --output checkpoints/pubmed_seed42_gpu.pt
 # ...PubMed format comparison and benchmarks (see the doc), then the same two stages with --dataset pubmed
 python scripts/summarize_pruning_results.py   # writes results/pruning/summary/
+```
+
+### MLP: weight pruning on Fashion-MNIST
+
+One fixed MLP (784-300-100-10) is trained with model seeds 42/43/44. Its
+weights are then pruned by global magnitude, top-K per output neuron, or global random
+(50-99% sparsity, no fine-tuning), and the same pruned weights are run as
+pruned dense, dense+mask, COO and CSR at batch sizes 1, 32 and 256. Design,
+pruning contract and harness interface: `docs/mlp_weight_pruning_plan.md`.
+On the lab GPU:
+
+```bash
+python scripts/run_mlp_experiments.py --stage pilot     --device cuda:1   # seed 42, magnitude 90%: checks the pipeline
+python scripts/run_mlp_experiments.py --stage train     --device cuda:1
+python scripts/run_mlp_experiments.py --stage evaluate  --device cuda:1
+python scripts/run_mlp_experiments.py --stage benchmark --device cuda:1   # ~1,650 runs: use tmux
+python scripts/summarize_mlp_results.py --results-dir results/mlp/cuda1
+```
+
+### MLP follow-up: statistical pruning, recovery, protected output layer, LoRA, INT8
+
+Five follow-up experiments reuse the sweep above as their baselines:
+- the professor's statistical rule (keep |w - mean| > k std), compared with global magnitude at the same retained count;
+- masked fine-tuning;
+- a dense output layer at matched storage;
+- rank-4 LoRA adapters;
+- INT8 without pruning.
+
+Plan, choices and controls are in `docs/mlp_followup_plan.md`. Seed 42 first:
+
+```bash
+python scripts/run_mlp_followup.py --experiments statistical --stage all --seeds 42 --device cuda:1
+python scripts/run_mlp_followup.py --experiments finetune protect_fc3 lora int8 --stage all --seeds 42 --device cuda:1
+python scripts/summarize_mlp_followup.py --run cuda1
+```
+
+### MLP: all formats on the GPU, with energy
+
+Pranavi's adjacency-list and low-rank factor networks, measured on the lab GPU next to dense, dense+mask, COO and
+CSR, with the same checkpoints, seeds, batch sizes, warm-ups and repetitions as the original sweep, plus GPU
+energy from NVML (average power, energy per batch and per example). Design and decisions:
+`docs/mlp_gpu_comparison_plan.md`. On the lab GPU (after `pip install nvidia-ml-py`):
+
+```bash
+python scripts/run_mlp_gpu_comparison.py --stage pilot --seeds 42 --device cuda:1
+python scripts/run_mlp_gpu_comparison.py --stage all --seeds 42 43 44 --device cuda:1   # use tmux
+python scripts/summarize_mlp_gpu_comparison.py --run cuda1
 ```
 
 ### Existing utilities
