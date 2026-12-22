@@ -37,10 +37,14 @@ specification of how memory is measured and how equivalence is checked.
 - `docs/` — formalization write-up and `memory_eval_spec.md`.
 - `data/` — downloaded datasets (not committed — see `.gitignore`).
 - `reports/` — weekly updates, results, and graphs.
+- `notebooks/publication_reproduction.ipynb` — Colab entry point for downloading the datasets to Google Drive, creating a checksum manifest, and verifying publication results.
+- `notebooks/mlp_gpu_comparison_results.ipynb` — Colab notebook for the completed RTX 3090/NVML comparison on the `mlp-gpu-comparison` branch.
 - `checkpoints/`, `results/raw/` — trained models and per-run benchmark
   JSON (not committed).
 
 ## How to run things
+
+For the publication-facing workflow, open `notebooks/publication_reproduction.ipynb` in Google Colab. It stores downloaded datasets under `My Drive/adjacency-list-project/datasets/` and documents the recorded lab-GPU environment in `docs/reproducibility.md`.
 
 Setup (Python 3.10+; on the NVIDIA machine install the CUDA build of
 PyTorch first):

@@ -33,8 +33,8 @@ substantially smaller than dense storage at high sparsity, while the runtime
 and energy conclusions depend on the execution platform.  In our CPU
 reference benchmark, adjacency-list outputs matched pruned dense outputs for
 all tested conditions, but the Python adjacency-list implementation was slower
-than dense NumPy execution.  Energy was not measured because no reliable power
-instrumentation was available.  We additionally study a statistical graph
+than dense NumPy execution.  We additionally report a same-hardware RTX 3090
+comparison with NVML-based whole-GPU energy estimates.  We also study a statistical graph
 construction rule that retains edges above a layer-wise mean-plus-standard-
 deviation threshold.  Across three trained seeds, this rule produced a
 continuous accuracy--sparsity trade-off, but prune-only accuracy declined
@@ -478,11 +478,39 @@ approximately 2.75 times slower despite using fewer stored values.
 
 The benchmark is recorded in
 `reports/adjacency_list_mlp_benchmark.csv`.  These CPU measurements are not
-directly comparable to the existing CUDA measurements in Minh's artifacts.
+directly comparable to the CUDA measurements, so we additionally ran all
+formats on the same RTX 3090.
 The statistical benchmark also records peak allocations observed by
 `tracemalloc` during the Python timing region.  These values describe traced
 Python allocations, not total resident process memory or GPU allocation.
-Energy remains unavailable and is not estimated.
+
+\begin{table}[ht]
+\centering
+\caption{Same-hardware RTX 3090 comparison at 90\% global magnitude sparsity,
+batch size 32. Values are means across seeds 42--44.}
+\label{tab:gpucomparison}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Format & Stored bytes & Latency (ms) & Energy/example ($\mu$J) & Peak b256 & Accuracy \\
+\midrule
+Pruned dense & 1,064,800 & 0.1335 & 500 & 11.1 MB & 56.86\% \\
+COO & 532,400 & 0.5150 & 1,893 & 2.4 MB & 56.86\% \\
+CSR & 322,744 & 0.2708 & 1,014 & 2.0 MB & 56.86\% \\
+Adjacency list & 322,744 & 0.3994 & 1,598 & 48.1 MB & 56.86\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All four formats produced equivalent predictions because they stored the same
+retained weights.  CSR used the least storage and less peak memory than the
+adjacency-list implementation, while the adjacency list was slower and had a
+larger peak memory footprint on the GPU.  Energy was measured with NVML's GPU
+energy counter during synchronized three-second windows.  These are whole-card
+estimates rather than isolated layer energy measurements; another process was
+active on the GPU during the collection, so the energy values should be
+interpreted cautiously.  The complete results are in the
+`mlp-gpu-comparison` branch under `results/mlp_gpu/summary_cuda1/`.
 
 \section{Discussion}
 
@@ -530,8 +558,8 @@ numerical and prediction equivalence, but its Python implementation is slower
 than pruned dense CPU execution.  The new statistical graph experiment shows
 that layer-wise mean-plus-standard-deviation thresholding can control graph
 density, although prune-only accuracy falls as the threshold becomes more
-aggressive.  Fine-tuning, hardware energy measurements, optimized graph
-kernels, and a fine-tuned low-rank factor model remain future work.
+aggressive.  Isolated energy measurements, optimized graph kernels, and a
+fine-tuned low-rank factor model remain future work.
 
 \bibliographystyle{plain}
 \bibliography{references}
