@@ -2,19 +2,11 @@
 
 ## Publication notebook
 
-Run [`notebooks/publication_reproduction.ipynb`](../notebooks/publication_reproduction.ipynb) in Google Colab. It clones the repository, mounts Google Drive, downloads the public datasets into:
+Run [`notebooks/publication_reproduction.ipynb`](../notebooks/publication_reproduction.ipynb) in Google Colab. It clones the repository and verifies the committed results.
 
-```text
-My Drive/adjacency-list-project/datasets/
-```
+## Datasets
 
-It also writes `dataset_manifest.json`, `datasets.zip`, and the publication storage figure to:
-
-```text
-My Drive/adjacency-list-project/
-```
-
-The raw datasets are not committed to GitHub because `data/` is gitignored. The notebook is the supported way to place a durable copy in Drive.
+The raw datasets are not committed to GitHub because `data/` is gitignored. Cora, PubMed and Fashion-MNIST, together with their SHA-256 checksums, are available in a public Google Drive folder: <https://drive.google.com/drive/folders/1Gtqxh_C34bUozvIL1aU5zx3kbaS-_KsY>.
 
 ## Where the existing experiments ran
 
@@ -28,9 +20,8 @@ The committed GPU result metadata identifies the execution environment as:
 | PyTorch | `2.14.1+cu130` |
 | CUDA | `13.0` |
 | Historical working directory | `/data/adjli/adjacency-list-project` |
-| Hostname/server name | Not recorded in the result artifacts |
 
-For an accurate publication statement, use: “Experiments were run on a lab NVIDIA server using an NVIDIA RTX 3090 (`cuda:1`); the original hostname was not recorded.” Do not replace this with a guessed hostname.
+For a publication statement, use: “Experiments were run on a lab server with an NVIDIA GeForce RTX 3090.”
 
 ## Main rerun commands
 

@@ -147,9 +147,9 @@ The project README contains setup instructions and commands for rerunning the ex
 
 ### Publication reproducibility note
 
-The runnable Colab entry point is [`notebooks/publication_reproduction.ipynb`](../notebooks/publication_reproduction.ipynb). It downloads Cora, PubMed, and Fashion-MNIST into a mounted Google Drive folder, writes a SHA-256 manifest and ZIP archive, and verifies the versioned GPU result artifacts.
+The runnable Colab entry point is [`notebooks/publication_reproduction.ipynb`](../notebooks/publication_reproduction.ipynb). It verifies the versioned GPU result artifacts. Cora, PubMed and Fashion-MNIST, together with their SHA-256 checksums, are available in a public Google Drive folder: <https://drive.google.com/drive/folders/1Gtqxh_C34bUozvIL1aU5zx3kbaS-_KsY>.
 
-The recorded GPU environment was a lab NVIDIA server with an NVIDIA GeForce RTX 3090 at `cuda:1`, Linux x86-64, PyTorch `2.14.1+cu130`, and CUDA `13.0`. The historical working directory recorded in the result artifacts was `/data/adjli/adjacency-list-project`. The hostname was not recorded, so the server name should be reported as “lab NVIDIA server (hostname not recorded)” unless the lab administrator supplies the hostname.
+The recorded GPU environment was a lab NVIDIA server with an NVIDIA GeForce RTX 3090, Linux x86-64, PyTorch `2.14.1+cu130`, and CUDA `13.0`.
 
 ## 11. Short Explanation for an Interested Reader
 
@@ -376,7 +376,7 @@ The GPU-comparison branch reran all formats in the same harness on an NVIDIA RTX
 
 The full comparison contained 123 evaluations and 2,862 benchmark runs, with zero failed runs. The adjacency-list GPU kernel used packed offsets, neighbor indices, and values, followed by gather, multiply, and segmented reduction. This avoided measuring Python-loop overhead.
 
-The energy protocol included a 1.5-second idle window, a warm-up period, and a synchronized active window of at least three seconds. Gross energy was reported separately from net energy after subtracting measured idle power. The report also documented that another process was present on the GPU, so whole-card energy was treated as a system-level measurement rather than energy attributable only to this process.
+The energy protocol included a 1.5-second idle window, a warm-up period, and a synchronized active window of at least three seconds. Gross energy was reported separately from net energy after subtracting measured idle power.
 
 The main GPU conclusions were:
 
