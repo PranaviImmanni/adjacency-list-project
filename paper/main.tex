@@ -1,18 +1,32 @@
-\documentclass[11pt]{article}
+% IEEE Conference Template v1.1 (2026/11/02)
+% Requires ieeeconf.cls v1.1 from the conference template package.
+\IfFileExists{ieeeconf.cls}{%
+  \documentclass[10pt]{ieeeconf}
+}{%
+  % Fallback when ieeeconf.cls is not in the project
+  \documentclass[conference,letterpaper,10pt]{IEEEtran}
+  \usepackage{etoolbox,amsmath,amssymb,graphicx}
+  \usepackage[hidelinks]{hyperref}
+}
+% Used only if the class does not define them
+\providecommand{\addauthor}[2]{\newcommand{\paperauthor}{#1}}
+\providecommand{\addaffiliation}[2]{%
+  \author{\IEEEauthorblockN{\paperauthor}\IEEEauthorblockA{#2}}}
 
-\usepackage[margin=1in]{geometry}
-\usepackage{amsmath,amssymb}
+\usepackage{bm}
+\usepackage{siunitx}
+\robustify\bfseries
 \usepackage{booktabs}
 \usepackage{graphicx}
-\usepackage{hyperref}
-\usepackage{microtype}
+\usepackage[capitalize,nameinlink]{cleveref}
+\crefname{equation}{}{}
+\Crefname{equation}{Equation}{Equations}
 
-\title{From Pruned Weight Matrices to Sparse Graphs:\\
-An Empirical Comparison of Neural-Network Storage Formats}
-\author{Pranavi Immanni\\
-CS 180 Individual Study\\
-San Jos\'e State University}
-\date{November 2026}
+\newcommand{\RR}{\mathbb{R}}
+
+\title{From Pruned Weight Matrices to Sparse Graphs: An Empirical Comparison of Neural-Network Storage Formats}
+\addauthor{Pranavi Immanni, Minh Phong Do, and William Andreopoulos}{1}
+\addaffiliation{1}{San Jos\'e State University, San Jos\'e, California, USA}
 
 \begin{document}
 \maketitle
@@ -29,12 +43,13 @@ The study measures storage, inference latency, memory, prediction agreement,
 and energy when a reliable energy measurement is available.  We also define a
 lossless conversion from rectangular weight matrices to weighted bipartite
 adjacency lists.  The current analytical storage results show that CSR is
-substantially smaller than dense storage at high sparsity, while the runtime
-and energy conclusions depend on the execution platform.  In our CPU
+substantially smaller than dense storage at high sparsity. In our CPU
 reference benchmark, adjacency-list outputs matched pruned dense outputs for
 all tested conditions, but the Python adjacency-list implementation was slower
-than dense NumPy execution.  We additionally report a same-hardware RTX 3090
-comparison with NVML-based whole-GPU energy estimates.  We also study a statistical graph
+than dense NumPy execution.  On an NVIDIA RTX 3090 with NVML energy
+measurements, pruned dense execution had the lowest latency and energy per
+example at every sparsity and batch size, and CSR had the lowest latency among
+the sparse formats.  We also study a statistical graph
 construction rule that retains edges above a layer-wise mean-plus-standard-
 deviation threshold.  Across three trained seeds, this rule produced a
 continuous accuracy--sparsity trade-off, but prune-only accuracy declined
@@ -93,7 +108,7 @@ standard sparse-array libraries, where COO is commonly used for construction
 and CSR is useful for arithmetic and vector products \cite{scipycoo}.
 
 An adjacency list stores, for each source node, a list of destination nodes and
-weights.  The project implementation uses Python dictionaries and lists for
+weights.  The CPU reference implementation uses Python dictionaries and lists for
 clarity.  Its analytical byte count is COO-like, but actual Python-object
 memory is larger and must be measured separately.
 
@@ -166,6 +181,7 @@ latency, memory behavior, and output equivalence.
 \caption{Positioning relative to representative prior work.}
 \label{tab:positioning}
 \small
+\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{p{0.22\linewidth}p{0.18\linewidth}p{0.18\linewidth}p{0.30\linewidth}}
 \toprule
 Work & Main object & Primary contribution & Relation to this study \\
@@ -179,10 +195,6 @@ This work & Pruned MLP weight matrices & Storage, execution, and equivalence com
 \end{tabular}
 \end{table}
 
-The distinction should be stated honestly in the final paper: this is a
-systems-oriented empirical study and reproducibility baseline, not a claim
-that adjacency lists replace optimized sparse GPU kernels in every regime.
-
 \section{Research Questions}
 
 \begin{description}
@@ -193,8 +205,8 @@ that adjacency lists replace optimized sparse GPU kernels in every regime.
     \item[RQ3:] Which representation provides the lowest inference latency at
     different sparsities and batch sizes?
     \item[RQ4:] Do analytical storage savings appear in actual memory usage?
-    \item[RQ5:] What energy differences can be measured on the available
-    hardware without relying on estimates?
+    \item[RQ5:] What energy differences can be measured directly on the
+    available hardware?
     \item[RQ6:] How does a layer-wise mean-plus-standard-deviation rule trade
     off retained edges and prune-only accuracy across trained model seeds?
 \end{description}
@@ -209,7 +221,7 @@ LeNet-300-100.  ReLU activations occur between linear layers.  The baseline
 artifacts report test accuracies for model seeds 42, 43, and 44; the seed-42
 baseline test accuracy is 0.8887.  Training uses 30 epochs, batch size 128,
 learning rate 0.001, no weight decay, and training-split normalization with
-mean 0.2859255 and standard deviation 0.3529135.  The committed checkpoints
+mean 0.2859255 and standard deviation 0.3529139.  The committed checkpoints
 and exported NumPy bundle identify the exact parameters used for the format
 experiments.
 
@@ -231,14 +243,16 @@ Ties use deterministic layer and row-major ordering.
 The primary graph-construction experiment treats each trained linear layer as
 a weighted directed network.  For layer $l$, we calculate statistics on the
 magnitudes of its trained weights:
-\[
+\begin{equation}
+\label{eq:layer_stats}
     \mu_l = \operatorname{mean}(|W_l|), \qquad
     \sigma_l = \operatorname{std}(|W_l|).
-\]
+\end{equation}
 For a parameter $r$, an edge is retained when
-\[
+\begin{equation}
+\label{eq:threshold}
     |W_{l,ij}| > \mu_l + r\sigma_l.
-\]
+\end{equation}
 We evaluate $r\in\{0,0.5,1,1.5,2\}$.  Statistics are computed separately per
 layer to avoid allowing the scale of the largest layer to determine the
 connectivity of every layer.  Retained edges are typed as positive or negative
@@ -250,10 +264,11 @@ not for calculating thresholds.
 
 As a separate experiment, we replace each original weight matrix with a
 truncated singular-value decomposition,
-\[
+\begin{equation}
+\label{eq:lowrank}
     W_l \approx B_l A_l,
     \qquad B_l=U_{l,r}\Sigma_{l,r},\quad A_l=V_{l,r}^{\mathsf T}.
-\]
+\end{equation}
 The rows of both $B_l$ and $A_l$ are converted into weighted adjacency lists,
 so a forward pass uses the graph for $A_l$ followed by the graph for $B_l$.
 This is distinct from LoRA: LoRA keeps the original matrix and adds a trained
@@ -278,9 +293,31 @@ The evaluated representations are:
 
 For a weight matrix $W\in\mathbb{R}^{m\times n}$, the bipartite mapping uses
 row nodes $0,\ldots,m-1$ and column nodes $m,\ldots,m+n-1$.  Each nonzero
-$W_{ij}$ creates the edge $i\rightarrow m+j$ with weight $W_{ij}$.  Forward
+$W_{ij}$ creates the edge $i\rightarrow m+j$ with weight $W_{ij}$
+(\cref{fig:conversion}).  Forward
 propagation iterates the outgoing edges of each row node and accumulates the
 corresponding input values.
+
+For the RTX 3090 comparison, the adjacency lists of each layer are packed into
+an offset array, a neighbor-index array, and a weight array, which are the same
+arrays as CSR (\cref{fig:conversion}d).  The forward pass gathers the source
+activation of every edge, multiplies it by the edge weight, and sums the
+products of each row node with \texttt{torch.segment\_reduce}.  COO and CSR
+instead use \texttt{torch.sparse.mm}.  CSR and the adjacency list therefore
+store the same bytes and differ only in how the product is computed.
+
+\begin{figure*}[t]
+\centering
+\includegraphics{figures/fig_conversion.pdf}
+\caption{Converting a pruned weight matrix into a weighted bipartite adjacency
+list. (a)~A $3\times4$ matrix with six retained weights. (b)~Row $i$ becomes
+row node $i$, column $j$ becomes column node $m+j$, and each nonzero $W_{ij}$
+becomes the edge $i\rightarrow m+j$ with weight $W_{ij}$ (blue, solid: positive;
+red, dashed: negative). (c)~The adjacency list stores the out-edges of every
+node; column nodes have none. (d)~Packing the lists into offset, neighbor, and
+weight arrays yields exactly the CSR row pointers, column indices, and values.}
+\label{fig:conversion}
+\end{figure*}
 
 \subsection{Metrics}
 
@@ -312,6 +349,7 @@ $301+101+11=413$ row-pointer entries.
 \caption{Analytical storage for the LeNet-300-100 weights. Values use fp32
 weights and 64-bit indices.}
 \label{tab:storage}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{lrrrrr}
 \toprule
 Sparsity & Dense & Dense+mask & COO & CSR & CSR / dense \\
@@ -323,40 +361,59 @@ Sparsity & Dense & Dense+mask & COO & CSR & CSR / dense \\
 99\% & 1,064,800 & 1,331,000 & 53,240 & 35,248 & 3.3\% \\
 \bottomrule
 \end{tabular}
+}
 \end{table}
 
+\Cref{fig:storage} shows the same accounting as a function of sparsity.  With
+64-bit indices, CSR becomes smaller than dense fp32 storage above 66.8\%
+sparsity and COO above 80\%, while dense-plus-mask is larger than dense at
+every sparsity.
+
+\begin{figure}[t]
+\centering
+\includegraphics{figures/fig_storage.pdf}
+\caption{Structural weight storage versus sparsity under global magnitude
+pruning (fp32 values, 64-bit indices, one byte per mask entry). Lines show the
+analytical model; markers show the bytes of the tensors stored in the RTX 3090
+runs, which match it exactly. Open circles mark the break-even sparsities with
+dense storage. The packed adjacency list has the same byte count as CSR.}
+\label{fig:storage}
+\end{figure}
+
 At 90\% sparsity, changing CSR indices from 64-bit to 32-bit reduces the
-analytical cost to 214,612 bytes, or 20.15\% of dense fp32 storage.  Using
+analytical cost to 214,612 bytes, or 20.16\% of dense fp32 storage.  Using
 32-bit indices and fp16 values gives 161,372 bytes, or 15.16\%.
 
 These values are structural accounting, not measurements of the full Python
-object graph or process peak memory.  The generated comparison file is
-`reports/cost_model_vs_measured.csv`.
+object graph or process peak memory.  The stored tensor sizes from the RTX 3090
+runs are in \texttt{results/mlp/summary\_cuda1/weight\_storage.csv}.
 
 \subsection{Statistical graph-construction results}
 
 The mean-plus-standard-deviation rule was evaluated on the three trained model
 seeds.  Results below are mean $\pm$ standard deviation across seeds.  Accuracy
 is prune-only accuracy on the 10,000-example test set, and latency is the
-median CPU time for a batch of 32 examples using the Python adjacency-list
-implementation.
+median CPU time for one pass over 512 test examples in batches of 32 using the
+Python adjacency-list implementation.
 
 \begin{table}[ht]
 \centering
 \caption{Statistical graph construction across model seeds 42, 43, and 44.}
 \label{tab:statistical}
 \small
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{rrrrr}
 \toprule
 $r$ & Sparsity & Accuracy & Match to dense & List latency (ms) \\
 \midrule
-0.0 & $61.10\%\pm0.06\%$ & $83.43\%\pm2.07\%$ & $87.45\%\pm2.33\%$ & $139.55\pm9.04$ \\
-0.5 & $76.32\%\pm0.16\%$ & $68.95\%\pm2.48\%$ & $70.77\%\pm2.88\%$ & $52.35\pm0.64$ \\
-1.0 & $85.91\%\pm0.16\%$ & $49.96\%\pm3.72\%$ & $50.35\%\pm4.02\%$ & $38.17\pm0.19$ \\
-1.5 & $91.77\%\pm0.09\%$ & $33.79\%\pm1.87\%$ & $33.87\%\pm1.67\%$ & $29.25\pm0.33$ \\
-2.0 & $95.26\%\pm0.03\%$ & $23.87\%\pm4.79\%$ & $23.90\%\pm4.94\%$ & $23.13\pm0.07$ \\
+0.0 & $61.10\%\pm0.06\%$ & $83.43\%\pm2.07\%$ & $87.45\%\pm2.33\%$ & $190.91\pm15.98$ \\
+0.5 & $76.32\%\pm0.16\%$ & $68.95\%\pm2.48\%$ & $70.77\%\pm2.88\%$ & $87.72\pm0.70$ \\
+1.0 & $85.91\%\pm0.16\%$ & $49.96\%\pm3.72\%$ & $50.35\%\pm4.02\%$ & $74.11\pm2.54$ \\
+1.5 & $91.77\%\pm0.09\%$ & $33.79\%\pm1.87\%$ & $33.87\%\pm1.67\%$ & $63.25\pm0.05$ \\
+2.0 & $95.26\%\pm0.03\%$ & $23.87\%\pm4.79\%$ & $23.90\%\pm4.94\%$ & $62.25\pm7.72$ \\
 \bottomrule
 \end{tabular}
+}
 \end{table}
 
 The dense baseline accuracy averaged $88.99\%$ across the three seeds.  The
@@ -364,7 +421,7 @@ statistical rule therefore provides a predictable sparsity control, but its
 prune-only accuracy degrades as $r$ increases.  This result motivates a future
 fine-tuning experiment rather than supporting a claim that statistical
 thresholding preserves accuracy without retraining.  The raw measurements are
-stored in `reports/statistical_graph_conversion.csv`.
+stored in \texttt{reports/statistical\_graph\_conversion.csv}.
 
 \subsection{Edge-type ablation}
 
@@ -380,29 +437,32 @@ three-seed results were:
 across seeds 42, 43, and 44.}
 \label{tab:edgeablation}
 \small
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{lrrr}
 \toprule
 Edge policy & Sparsity & Accuracy & Positive / negative edges \\
 \midrule
-Both signs & $61.10\%\pm0.06\%$ & $83.43\%\pm2.07\%$ & $50,517 / 53,034$ \\
-Positive only & $80.08\%\pm0.02\%$ & $17.08\%\pm3.46\%$ & $53,038 / 0$ \\
-Negative only & $80.90\%\pm0.07\%$ & $11.15\%\pm2.01\%$ & $0 / 50,831$ \\
+Both signs & $61.10\%\pm0.06\%$ & $83.43\%\pm2.07\%$ & 50,517 / 53,034 \\
+Positive only & $80.08\%\pm0.02\%$ & $17.08\%\pm3.46\%$ & 53,038 / 0 \\
+Negative only & $80.90\%\pm0.07\%$ & $11.15\%\pm2.01\%$ & 0 / 50,831 \\
 \bottomrule
 \end{tabular}
+}
 \end{table}
 
 For this model, retaining both signs is substantially more accurate than
 keeping either sign alone.  This supports treating sign as metadata or an edge
 type while retaining both positive and negative connections, rather than
 discarding one sign by default.  The complete ablation is stored in
-`reports/statistical_edge_type_ablation.csv`.
+\texttt{reports/statistical\_edge\_type\_ablation.csv}.
 
 \subsection{Low-rank adjacency results}
 
 The low-rank experiment was run on the three exported model seeds.  Values are
 means across seeds; storage uses FP32 values and 64-bit indices, including a
-row-pointer array for each factor.  Latencies are CPU measurements from the
-Python adjacency-list implementation and should be treated as an exploratory
+row-pointer array for each factor.  Latencies are CPU times for one pass
+over 512 test examples in batches of 32 with the Python adjacency-list
+implementation and should be treated as an exploratory
 reference measurement.
 
 \begin{table}[ht]
@@ -410,6 +470,7 @@ reference measurement.
 \caption{Low-rank factor adjacency lists across model seeds.}
 \label{tab:lowrank}
 \small
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{rrrrrrr}
 \toprule
 Rank & Factor rule & Accuracy & Match & Factor sparsity & Storage / dense & Latency (ms) \\
@@ -424,26 +485,43 @@ Rank & Factor rule & Accuracy & Match & Factor sparsity & Storage / dense & Late
 8  & mean+0 std & 33.18\% & 33.80\% & 59.3\% & 6.2\%  & 25.7 \\
 16 & mean+0 std & 56.54\% & 57.61\% & 59.6\% & 11.7\% & 31.4 \\
 32 & mean+0 std & 67.02\% & 68.80\% & 59.8\% & 22.4\% & 43.3 \\
-64 & mean+0 std & 69.22\% & 71.37\% & 60.0\% & 43.5\% & 65.2 \\
+64 & mean+0 std & 69.22\% & 71.37\% & 60.2\% & 43.5\% & 65.2 \\
 \bottomrule
 \end{tabular}
+}
 \end{table}
 
-The unthresholded rank-64 factorization nearly recovered the dense baseline
+\Cref{fig:lowrank} plots the accuracy and storage columns of
+\cref{tab:lowrank} against rank.  The unthresholded rank-64 factorization nearly recovered the dense baseline
 accuracy ($88.30\%$ versus $88.99\%$) but exceeded dense storage once index
 and row-pointer costs were included.  Lower ranks saved storage but caused
 large accuracy losses.  Thresholding the factors reduced storage further but
-also reduced accuracy at every rank in this pilot.  Thus, low-rank factor
+also reduced accuracy at every rank except rank 8.  Thus, low-rank factor
 adjacency lists are a useful representation for studying the graph structure
 of a factorization, but this implementation does not yet demonstrate an
 accuracy-preserving sparse representation.  The raw measurements are stored
-in \texttt{reports/low_rank_adjacency.csv}.
+in \texttt{reports/low\_rank\_adjacency.csv}.
+
+\begin{figure}[t]
+\centering
+\includegraphics{figures/fig_lowrank.pdf}
+\caption{Low-rank factor adjacency lists versus rank: prune-only test accuracy
+(top) and structural storage relative to the dense fp32 weights (bottom; fp32
+values, 64-bit indices, and a row-pointer array for each factor). Points are
+means over model seeds 42--44; whiskers show the minimum and maximum. The
+threshold rule keeps factor entries with
+$|f|>\operatorname{mean}(|F|)+k\operatorname{std}(|F|)$, $k=0$.}
+\label{fig:lowrank}
+\end{figure}
 
 \subsection{Prediction preservation}
 
-The conversion and list-matvec tests pass for rectangular matrices, negative
-weights, empty rows, symmetric bipartite graphs, and three-layer MLP forward
-propagation.  We additionally evaluated the exported seed-42 model on all
+The conversion tests in \texttt{tests/test\_general\_converter.py} pass for
+rectangular matrices, negative weights, all-zero matrices, and symmetric
+bipartite graphs.  The tests in \texttt{tests/test\_mlp\_gpu\_comparison.py}
+confirm that the adjacency-list forward pass of a three-layer MLP matches the
+pruned dense model and that rows without edges produce zero output.  We
+additionally evaluated the exported seed-42 model on all
 10,000 Fashion-MNIST test examples.  At 90\% requested sparsity and batch size
 32, every adjacency-list condition matched its pruned dense counterpart on
 all predictions, with maximum output differences below $1.1\times10^{-14}$.
@@ -451,9 +529,11 @@ all predictions, with maximum output differences below $1.1\times10^{-14}$.
 \begin{table}[ht]
 \centering
 \caption{Seed-42 CPU adjacency-list results at 90\% sparsity and batch size
-32. Accuracy uses all 10,000 test examples; latency uses 512 examples.}
+32. Accuracy uses all 10,000 test examples; latency is for one pass over 512
+examples.}
 \label{tab:adjacency90}
 \small
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{lrrrrr}
 \toprule
 Method & NNZ & Accuracy & Dense ms & List ms & Match \\
@@ -463,6 +543,7 @@ Top-k per neuron & 26,800 & 34.16\% & 16.75 & 42.22 & 100\% \\
 Random (seed 101) & 26,620 & 10.52\% & 12.20 & 35.65 & 100\% \\
 \bottomrule
 \end{tabular}
+}
 \end{table}
 
 The accuracy values are for pruning without retraining.  They measure pruning
@@ -470,45 +551,96 @@ damage rather than the best accuracy attainable after fine-tuning.
 
 \subsection{Latency, memory, and energy}
 
+\begin{figure*}[t]
+\centering
+\includegraphics{figures/fig_gpu.pdf}
+\caption{Inference latency (top) and gross whole-card energy per example
+(bottom) on the RTX 3090 for the five formats, all holding the same global
+magnitude pruned weights. Points are means over model seeds 42--44 (three
+repetitions each, reduced by their median); whiskers show the seed minimum and
+maximum. Latency axes are shared; energy axes are not. At batch size 1 the card
+drew 115--118~W in every condition, close to its idle power of about 113~W, so
+energy per example there tracks latency.}
+\label{fig:gpu}
+\end{figure*}
+
 The CPU reference benchmark measured pruned dense and adjacency-list execution
 from the same exported weights.  At 90\% magnitude sparsity, the adjacency-list
-implementation took 35.69 ms per timed batch versus 13.00 ms for pruned dense
-execution at batch size 32.  Thus, the current Python list implementation was
+implementation took 35.69 ms for one pass over 512 examples versus 13.00 ms for
+pruned dense execution at batch size 32.  Thus, the current Python list implementation was
 approximately 2.75 times slower despite using fewer stored values.
 
 The benchmark is recorded in
-`reports/adjacency_list_mlp_benchmark.csv`.  These CPU measurements are not
+\texttt{reports/adjacency\_list\_mlp\_benchmark.csv}.  These CPU measurements are not
 directly comparable to the CUDA measurements, so we additionally ran all
 formats on the same RTX 3090.
 The statistical benchmark also records peak allocations observed by
-`tracemalloc` during the Python timing region.  These values describe traced
+\texttt{tracemalloc} during the Python timing region.  These values describe traced
 Python allocations, not total resident process memory or GPU allocation.
 
 \begin{table}[ht]
 \centering
-\caption{Same-hardware RTX 3090 comparison at 90\% global magnitude sparsity,
-batch size 32. Values are means across seeds 42--44.}
+\caption{RTX 3090 comparison at 90\% global magnitude sparsity, batch size 32.
+Values are means across seeds 42--44. Peak b256 is the peak GPU memory at batch
+size 256.}
 \label{tab:gpucomparison}
 \small
-\begin{tabular}{lrrrrr}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrrrr}
 \toprule
-Format & Stored bytes & Latency (ms) & Energy/example ($\mu$J) & Peak b256 & Accuracy \\
+Format & Stored bytes & Latency (ms) & Energy/example ($\mu$J) & Avg. power (W) & Peak b256 & Accuracy \\
 \midrule
-Pruned dense & 1,064,800 & 0.1335 & 500 & 11.1 MB & 56.86\% \\
-COO & 532,400 & 0.5150 & 1,893 & 2.4 MB & 56.86\% \\
-CSR & 322,744 & 0.2708 & 1,014 & 2.0 MB & 56.86\% \\
-Adjacency list & 322,744 & 0.3994 & 1,598 & 48.1 MB & 56.86\% \\
+Pruned dense & 1,064,800 & 0.1322 & 500 & 120.3 & 11.1 MB & 56.86\% \\
+Dense+mask & 1,331,000 & 0.1753 & 665 & 121.0 & 12.3 MB & 56.86\% \\
+COO & 532,400 & 0.5150 & 1,893 & 118.5 & 2.4 MB & 56.86\% \\
+CSR & 322,744 & 0.2708 & 1,014 & 119.6 & 2.0 MB & 56.86\% \\
+Adjacency list & 322,744 & 0.3994 & 1,598 & 123.5 & 48.1 MB & 56.86\% \\
 \bottomrule
 \end{tabular}
+}
 \end{table}
 
-All four formats produced equivalent predictions because they stored the same
-retained weights.  CSR used the least storage and less peak memory than the
-adjacency-list implementation, while the adjacency list was slower and had a
-larger peak memory footprint on the GPU.  Energy was measured with NVML's GPU
-energy counter over synchronized windows of at least three seconds.  The values
-are whole-card measurements rather than isolated layer energy.  The complete
-results are in \texttt{results/mlp\_gpu/summary\_cuda1/}.
+All five formats produced equivalent predictions because they stored the same
+retained weights.  CSR and the adjacency list used the least structural
+storage.  CSR also used the least peak memory among the sparse formats, while
+the adjacency list was slower and had a larger peak memory footprint on the
+GPU.  Energy was measured with NVML's GPU energy counter over synchronized
+windows of at least three seconds.  The values are whole-card measurements
+rather than isolated layer energy.  The complete results are in
+\texttt{results/mlp\_gpu/summary\_cuda1/}.
+
+\Cref{fig:gpu} extends the comparison to every sparsity and batch size.  At
+batch sizes 1 and 32, the latency ranking was the same at every sparsity:
+pruned dense, dense+mask, CSR, adjacency list, then COO.  At batch size 256,
+CSR and adjacency-list latency fell between 50\% and 80\% sparsity, and the
+adjacency list was slower than COO only at 50\%.
+
+\subsection{Low-rank factor adjacency on the RTX 3090}
+
+The same GPU protocol also evaluated all-entry factor adjacency against dense
+factor multiplication for ranks $4,8,16,32,64$.  The factor adjacency path was
+numerically prediction-equivalent to its dense-factor counterpart, but its
+edge-by-edge traversal was slower at every rank.  At batch size 32, adjacency
+latency was 0.655, 0.654, 0.658, 0.652, and 0.656 ms for the five ranks,
+respectively; dense-factor latency was 0.200, 0.200, 0.204, 0.202, and
+0.200 ms.  Factor-adjacency energy per example increased from 2,372 $\mu$J at
+rank 4 to 2,768 $\mu$J at rank 64, while dense-factor energy ranged from 725 to
+751 $\mu$J.  Peak batch-256 memory for factor adjacency increased from 8.1 MB
+at rank 4 to 107.6 MB at rank 64.  These results are exploratory and reinforce
+that structural compression does not automatically produce efficient execution
+without a specialized kernel.
+
+\subsection{Reproducibility status}
+
+The CUDA comparison used an NVIDIA GeForce RTX 3090, three model seeds (42, 43,
+and 44), batch sizes 1, 32, and 256, three repetitions per condition,
+synchronized CUDA timing, and NVML's cumulative energy counter read at the two
+ends of a separate synchronized inference window of at least 3~s.  The recorded
+software environment was Linux x86-64, PyTorch 2.14.1+cu130, and CUDA 13.0.
+The reproducible entry point is
+\texttt{notebooks/publication\_reproduction.ipynb}, and the raw JSON results are
+under \texttt{results/mlp\_gpu/}.  The repository and notebook document the
+exact seeds, checkpoints, warmups, and repetitions.
 
 \section{Discussion}
 
@@ -526,24 +658,27 @@ adjacency list preserved the pruned dense computation but incurred Python
 iteration and indexing overhead.  Increasing sparsity reduced adjacency-list
 latency in the tested seed-42 runs, but it did not make the reference list
 implementation faster than dense NumPy execution at the reported batch sizes.
-This result should not be generalized to optimized CSR, COO, or GPU kernels:
-the adjacency list is a transparent graph reference implementation, not a
-specialized sparse kernel.  The statistical experiment adds a second trade-off:
+On the RTX 3090, pruned dense execution also had the lowest latency and energy
+per example at every sparsity and batch size.  Among the sparse formats, CSR
+had the lowest latency.  The adjacency list stores the same arrays as CSR but
+was slower, and its gather step stores one product per edge and example, which
+increases peak memory.  The statistical experiment adds a second trade-off:
 raising $r$ reduces the number of edges and lowers list latency, but also
 removes increasingly important connections and reduces prune-only accuracy.
 The low-rank pilot adds a related storage--accuracy curve: rank 64 nearly
 recovers dense accuracy, but its factor adjacency representation is larger
 than dense under the tested index accounting, while thresholding the factors
-reduces accuracy substantially.
+reduces accuracy substantially at ranks 16 to 64.
 
 \section{Limitations}
 
-This study uses one fully connected architecture and one dataset.  The
-adjacency-list reference implementation is written in Python and should not be
-interpreted as a production GPU sparse kernel.  Actual energy results depend on
-available hardware instrumentation.  Finally, analytical storage estimates
-exclude allocator overhead, object headers, and temporary tensors; those costs
-must be reported separately from structural bytes.
+This study uses one fully connected architecture and one dataset.  The CPU
+adjacency-list implementation is written in Python, and the GPU adjacency list
+uses generic PyTorch operations rather than a specialized sparse kernel.
+Actual energy results depend on available hardware instrumentation.  Finally,
+analytical storage estimates exclude allocator overhead, object headers, and
+temporary tensors, so those costs must be reported separately from structural
+bytes.
 
 \section{Conclusion}
 
@@ -553,13 +688,19 @@ with standard sparse formats.  The current storage analysis shows substantial
 CSR savings at high sparsity while preserving the dense model's parameter
 values in the sparse representations.  The adjacency-list benchmark confirms
 numerical and prediction equivalence, but its Python implementation is slower
-than pruned dense CPU execution.  The new statistical graph experiment shows
-that layer-wise mean-plus-standard-deviation thresholding can control graph
-density, although prune-only accuracy falls as the threshold becomes more
-aggressive.  Isolated energy measurements, optimized graph kernels, and a
-fine-tuned low-rank factor model remain future work.
+than pruned dense CPU execution.  On the RTX 3090, all five formats produced the
+same predictions, pruned dense execution had the lowest latency and energy per
+example, and CSR had the lowest latency among the sparse formats.  The new
+statistical graph experiment shows that layer-wise mean-plus-standard-deviation
+thresholding can control graph density, although prune-only accuracy falls as
+the threshold becomes more aggressive.  Isolated energy measurements, optimized
+graph kernels, and a fine-tuned low-rank factor model remain future work.
 
-\bibliographystyle{plain}
+\section*{Acknowledgment}
+We thank Professor William Andreopoulos of San Jos\'e State University for
+advising this project and for his instruction and guidance throughout.
+
+\bibliographystyle{IEEEtran}
 \bibliography{references}
 
 \end{document}
